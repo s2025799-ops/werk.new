@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAGI SYSTEM - NERV SUPERCOMPUTER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #000000;
+      --eva-orange: #D96B14;
+      --eva-orange-bright: #FF8524;
+      --eva-cyan: #6BA3A8;
+      --magi-blue: #496D91;
+      --magi-approve: #3A8E9C;
+      --magi-reject: #B81D13;
+      --magi-thinking: #5B7C99;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--eva-orange);
+      font-family: 'Share Tech Mono', 'Noto Serif JP', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    /* メインモニター枠（16:9アスペクト比基準） */
+    .magi-monitor {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      aspect-ratio: 16 / 9;
+      background: #000000;
+      border: 2px solid #222;
+      box-shadow: 0 0 40px rgba(217, 107, 20, 0.12);
+      overflow: hidden;
+    }
+
+    /* 背景のSVG幾何学パネル＆装飾ライン */
+    .magi-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 提訴・決議 タイトル（平体＋極太明朝） */
+    .header-kanji {
+      position: absolute;
+      top: 5.2%;
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900;
+      font-size: clamp(24px, 4.4vw, 48px);
+      color: var(--eva-orange);
+      letter-spacing: 0.22em;
+      transform: scaleY(0.76);
+      transform-origin: center;
+      line-height: 1;
+      text-shadow: 0 0 6px rgba(217, 107, 20, 0.35);
+      pointer-events: none;
+    }
+
+    .title-left {
+      left: 11.5%;
+    }
+
+    .title-right {
+      right: 10.5%;
+    }
+
+    /* 左上システムテレメトリ */
+    .telemetry-box {
+      position: absolute;
+      top: 17.8%;
+      left: 9.8%;
+      color: var(--eva-orange);
+      line-height: 1.25;
+      pointer-events: auto;
+    }
+
+    .code-line {
+      font-size: clamp(14px, 2.3vw, 25px);
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .meta-lines {
+      padding-left: 1.6em;
+      font-size: clamp(10px, 1.5vw, 16px);
+      letter-spacing: 0.05em;
+    }
+
+    .meta-lines div {
+      cursor: pointer;
+    }
+
+    .meta-lines div:hover {
+      color: var(--eva-orange-bright);
+    }
+
+    /* 右上 審議中・決議結果 二重枠ボックス */
+    .status-frame {
+      position: absolute;
+      top: 23.2%;
+      right: 6.2%;
+      width: 24.5%;
+      height: 10.8%;
+      border: 2px solid var(--eva-orange);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .status-frame-inner {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid var(--eva-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900;
+      font-size: clamp(16px, 2.8vw, 31px);
+      color: var(--eva-orange);
+      letter-spacing: 0.14em;
+      transform: scaleY(0.85);
+    }
+
+    .status-frame.thinking .status-frame-inner {
+      animation: pulseText 0.55s infinite alternate;
+    }
+
+    .status-frame.approved {
+      border-color: var(--magi-approve);
+      box-shadow: 0 0 18px rgba(58, 142, 156, 0.5);
+    }
+    .status-frame.approved .status-frame-inner {
+      border-color: var(--magi-approve);
+      color: #6CE5F5;
+    }
+
+    .status-frame.rejected {
+      border-color: var(--magi-reject);
+      box-shadow: 0 0 18px rgba(184, 29, 19, 0.6);
+    }
+    .status-frame.rejected .status-frame-inner {
+      border-color: var(--magi-reject);
+      color: #FF3B30;
+    }
+
+    @keyframes pulseText {
+      from { opacity: 1; }
+      to { opacity: 0.25; }
+    }
+
+    /* 3人格のユニットラベル＆判定オーバーレイ */
+    .node-label {
+      position: absolute;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 900;
+      color: #000000;
+      font-size: clamp(13px, 2.35vw, 26px);
+      letter-spacing: -0.02em;
+      transform: scaleY(1.12);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .label-balthasar {
+      top: 41.5%;
+      left: 50%;
+      transform: translate(-50%, -50%) scaleY(1.12);
+    }
+
+    .label-casper {
+      top: 73.5%;
+      left: 27.5%;
+      transform: translate(-50%, -50%) scaleY(1.12);
+    }
+
+    .label-melchior {
+      top: 73.5%;
+      left: 72.5%;
+      transform: translate(-50%, -50%) scaleY(1.12);
+    }
+
+    .magi-center-text {
+      position: absolute;
+      top: 66.2%;
+      left: 50%;
+      transform: translate(-50%, -50%) scaleY(0.95);
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900;
+      font-size: clamp(13px, 2.1vw, 23px);
+      color: var(--eva-orange);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    /* 判定結果のサブバッジ（賛成/反対） */
+    .vote-tag {
+      display: block;
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(10px, 1.3vw, 15px);
+      margin-top: 4px;
+      letter-spacing: 0.15em;
+      color: #000;
+      opacity: 0.9;
+    }
+
+    /* ポリゴンの状態遷移 */
+    .magi-poly {
+      fill: var(--magi-blue);
+      stroke: var(--eva-orange);
+      stroke-width: 3;
+      transition: fill 0.18s ease;
+    }
+
+    .magi-poly.thinking-flash {
+      fill: #6994BD;
+    }
+
+    .magi-poly.approve {
+      fill: var(--magi-approve);
+    }
+
+    .magi-poly.reject {
+      fill: var(--magi-reject);
+    }
+
+    /* コントロール＆ログパネル（モニター下部） */
+    .control-deck {
+      width: 100%;
+      max-width: 1040px;
+      margin-top: 14px;
+      border: 1.5px solid var(--eva-orange);
+      background: #080502;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .agenda-input {
+      flex: 1;
+      min-width: 240px;
+      background: #000;
+      border: 1.5px solid var(--eva-orange);
+      color: var(--eva-orange-bright);
+      font-family: 'Noto Serif JP', monospace;
+      font-size: 16px;
+      padding: 10px 14px;
+      outline: none;
+    }
+
+    .agenda-input::placeholder {
+      color: rgba(217, 107, 20, 0.45);
+    }
+
+    .btn-nerv {
+      background: #000;
+      border: 1.5px solid var(--eva-orange);
+      color: var(--eva-orange);
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 10px 22px;
+      cursor: pointer;
+      letter-spacing: 0.12em;
+      transition: all 0.15s;
+    }
+
+    .btn-nerv:hover:not(:disabled) {
+      background: var(--eva-orange);
+      color: #000;
+    }
+
+    .btn-nerv:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-sound {
+      border-color: var(--eva-cyan);
+      color: var(--eva-cyan);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 10px 14px;
+    }
+
+    .btn-sound.muted {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    /* 3賢人の見解コメント欄 */
+    .opinions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .opinion-card {
+      border: 1px solid rgba(217, 107, 20, 0.45);
+      padding: 10px 12px;
+      background: rgba(217, 107, 20, 0.04);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .opinion-header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(217, 107, 20, 0.3);
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .badge-ok { color: #6CE5F5; }
+    .badge-ng { color: #FF3B30; }
+
+    .preset-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .preset-chip {
+      background: transparent;
+      border: 1px solid rgba(107, 163, 168, 0.6);
+      color: var(--eva-cyan);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .preset-chip:hover {
+      background: rgba(107, 163, 168, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- メインMAGIモニター -->
+  <div class="magi-monitor">
+    <svg class="magi-svg" viewBox="0 0 1000 562.5" preserveAspectRatio="none">
+      <!-- 左上 3重シアンライン（提訴 上下） -->
+      <g stroke="#6BA3A8" stroke-width="2">
+        <line x1="62" y1="15" x2="345" y2="15" />
+        <line x1="62" y1="21" x2="345" y2="21" />
+        <line x1="62" y1="27" x2="345" y2="27" />
+
+        <line x1="62" y1="81" x2="345" y2="81" />
+        <line x1="62" y1="87" x2="345" y2="87" />
+        <line x1="62" y1="93" x2="345" y2="93" />
+      </g>
+
+      <!-- 右上 3重シアンライン（決議 上下） -->
+      <g stroke="#6BA3A8" stroke-width="2">
+        <line x1="655" y1="15" x2="938" y2="15" />
+        <line x1="655" y1="21" x2="938" y2="21" />
+        <line x1="655" y1="27" x2="938" y2="27" />
+
+        <line x1="655" y1="81" x2="938" y2="81" />
+        <line x1="655" y1="87" x2="938" y2="87" />
+        <line x1="655" y1="93" x2="938" y2="93" />
+      </g>
+
+      <!-- MAGI 接続ブリッジ（オレンジ太線） -->
+      <line x1="402" y1="322" x2="432" y2="352" stroke="#D96B14" stroke-width="9" />
+      <line x1="598" y1="322" x2="568" y2="352" stroke="#D96B14" stroke-width="9" />
+      <line x1="452" y1="448" x2="548" y2="448" stroke="#D96B14" stroke-width="9" />
+
+      <!-- BALTHASAR-2（上中央：ホームベース型五角形） -->
+      <polygon id="poly-balthasar" class="magi-poly"
+        points="350,14 650,14 650,262 500,358 350,262" />
+
+      <!-- CASPER-3（左下：右上切り欠き五角形） -->
+      <polygon id="poly-casper" class="magi-poly"
+        points="100,295 318,295 452,380 452,535 100,535" />
+
+      <!-- MELCHIOR-1（右下：左上切り欠き五角形） -->
+      <polygon id="poly-melchior" class="magi-poly"
+        points="682,295 900,295 900,535 548,535 548,380" />
+    </svg>
+
+    <!-- 漢字ヘッダー -->
+    <div class="header-kanji title-left">提訴</div>
+    <div class="header-kanji title-right">決議</div>
+
+    <!-- 左上システム情報 -->
+    <div class="telemetry-box">
+      <div class="code-line">CODE : <span id="code-num">378</span></div>
+      <div class="meta-lines">
+        <div>FILE:MAGI_SYS</div>
+        <div>EXTENTION:6008</div>
+        <div id="toggle-ex" title="クリックで切替">EX_MODE:<span id="ex-mode">OFF</span></div>
+        <div id="toggle-prio" title="クリックで切替">PRIORITY:<span id="prio-val">AAA</span></div>
+      </div>
+    </div>
+
+    <!-- 右上 ステータス二重枠 -->
+    <div id="status-frame" class="status-frame">
+      <div id="status-text" class="status-frame-inner">待機中</div>
+    </div>
+
+    <!-- 3人格ラベル -->
+    <div class="node-label label-balthasar">
+      BALTHASAR・2
+      <span id="tag-balthasar" class="vote-tag"></span>
+    </div>
+
+    <div class="node-label label-casper">
+      CASPER・3
+      <span id="tag-casper" class="vote-tag"></span>
+    </div>
+
+    <div class="node-label label-melchior">
+      MELCHIOR・1
+      <span id="tag-melchior" class="vote-tag"></span>
+    </div>
+
+    <!-- 中央 MAGI ロゴ -->
+    <div class="magi-center-text">MAGI</div>
+  </div>
+
+  <!-- 操作・審議パネル -->
+  <div class="control-deck">
+    <div class="preset-bar">
+      <span>サンプル提訴：</span>
+      <button class="preset-chip" data-q="初号機の凍結解除および出撃申請">初号機出撃申請</button>
+      <button class="preset-chip" data-q="第3新東京市の迎撃システムを全開にする">迎撃システム全開</button>
+      <button class="preset-chip" data-q="今日の夕食はラーメンにするべきか">今日の夕食はラーメン</button>
+      <button class="preset-chip" data-q="危険を冒してでも作戦を強行する">作戦強行</button>
+    </div>
+
+    <div class="input-row">
+      <input id="agenda-input" class="agenda-input" type="text"
+        placeholder="MAGIへ提訴する議題を入力してください（例：エヴァ初号機の出撃許可）" />
+      <button id="btn-submit" class="btn-nerv">提訴実行</button>
+      <button id="btn-reset" class="btn-nerv">リセット</button>
+      <button id="btn-sound" class="btn-nerv btn-sound">SOUND: ON</button>
+    </div>
+
+    <div class="opinions-grid">
+      <div class="opinion-card">
+        <div class="opinion-header">
+          <span>MELCHIOR・1（科学者）</span>
+          <span id="res-melchior">--</span>
+        </div>
+        <div id="msg-melchior">待機中...</div>
+      </div>
+      <div class="opinion-card">
+        <div class="opinion-header">
+          <span>BALTHASAR・2（母）</span>
+          <span id="res-balthasar">--</span>
+        </div>
+        <div id="msg-balthasar">待機中...</div>
+      </div>
+      <div class="opinion-card">
+        <div class="opinion-header">
+          <span>CASPER・3（女）</span>
+          <span id="res-casper">--</span>
+        </div>
+        <div id="msg-casper">待機中...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 外部MP3ファイル設定（GitHub公開用）
+    // 同階層の sounds/ フォルダに配置してください
+    // ==========================================
+    const SOUND_FILES = {
+      thinking: './sounds/thinking.mp3', // 考案中の音（審議中ループ再生）
+      approved: './sounds/approved.mp3', // 可決音
+      rejected: './sounds/rejected.mp3'  // 否決音
+    };
+
+    class SoundController {
+      constructor() {
+        this.muted = false;
+        this.thinkingAudio = new Audio(SOUND_FILES.thinking);
+        this.thinkingAudio.loop = true;
+
+        this.approvedAudio = new Audio(SOUND_FILES.approved);
+        this.rejectedAudio = new Audio(SOUND_FILES.rejected);
+      }
+
+      playThinking() {
+        this.stopAll();
+        if (this.muted) return;
+        this.thinkingAudio.currentTime = 0;
+        this.thinkingAudio.play().catch(() => {
+          // 音声ファイル未配置時のエラーを無視
+        });
+      }
+
+      playResult(isApproved) {
+        this.stopAll();
+        if (this.muted) return;
+        const target = isApproved ? this.approvedAudio : this.rejectedAudio;
+        target.currentTime = 0;
+        target.play().catch(() => {});
+      }
+
+      stopAll() {
+        [this.thinkingAudio, this.approvedAudio, this.rejectedAudio].forEach(audio => {
+          audio.pause();
+          audio.currentTime = 0;
+        });
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopAll();
+        return this.muted;
+      }
+    }
+
+    const soundCtrl = new SoundController();
+
+    // ==========================================
+    // 2. 三賢人（赤木ナオコの3人格）ローカル判定エンジン
+    // ==========================================
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+      }
+      return Math.abs(h >>> 0);
+    }
+
+    function deliberateMagi(agenda) {
+      const seed = hashString(agenda + Date.now().toString().slice(-4));
+      const hasDanger = /危険|強行|破壊|爆破|自爆|犠牲|無理|徹夜|賭け/.test(agenda);
+      const hasSafe = /防御|避難|保護|安全|中止|撤退|休|睡眠|節約/.test(agenda);
+      const hasLogic = /効率|データ|解析|開発|実験|計画|調査|検証/.test(agenda);
+      const hasEmotion = /愛|好き|ラーメン|遊び|旅行|告白|夢|直感/.test(agenda);
+
+      // MELCHIOR-1: 科学者（論理・合理性・データ重視）
+      let mVote = (seed % 10) >= 4;
+      if (hasLogic) mVote = true;
+      if (/非科学|オカルト|勘だけ/.test(agenda)) mVote = false;
+      const mReason = mVote
+        ? "統計的予測およびシミュレーションの結果、達成確率は許容範囲内と算出。論理的整合性を認め承認する。"
+        : "現時点でのデータ不足および不確定要素が多すぎる。合理的根拠が欠如しているため否決する。";
+
+      // BALTHASAR-2: 母（保護・安全性・リスク回避重視）
+      let bVote = ((seed >> 2) % 10) >= 5;
+      if (hasDanger) bVote = false;
+      if (hasSafe) bVote = true;
+      const bReason = bVote
+        ? "対象および関係者の安全確保が最優先されるべき条件を満たしている。保護の観点から賛成する。"
+        : "パイロットおよび周辺への甚大なリスクが懸念される。守るべき命を危険に晒す案は承認できない。";
+
+      // CASPER-3: 女（直感・情熱・大胆さ重視）
+      let cVote = ((seed >> 4) % 10) >= 4;
+      if (hasEmotion || hasDanger) cVote = true;
+      if (hasSafe && !hasEmotion) cVote = false;
+      const cReason = cVote
+        ? "理屈だけでは突破できない局面がある。私の直感と意志はこの選択を支持しているわ。可決よ。"
+        : "なんだか気乗りしないし、心に引っかかるものがあるの。今回は見送るべき。私は反対。";
+
+      return {
+        melchior: { approve: mVote, reason: mReason },
+        balthasar: { approve: bVote, reason: bReason },
+        casper: { approve: cVote, reason: cReason }
+      };
+    }
+
+    // ==========================================
+    // 3. UI制御・アニメーション演出
+    // ==========================================
+    const els = {
+      codeNum: document.getElementById('code-num'),
+      exMode: document.getElementById('ex-mode'),
+      prioVal: document.getElementById('prio-val'),
+      statusFrame: document.getElementById('status-frame'),
+      statusText: document.getElementById('status-text'),
+      polyB: document.getElementById('poly-balthasar'),
+      polyC: document.getElementById('poly-casper'),
+      polyM: document.getElementById('poly-melchior'),
+      tagB: document.getElementById('tag-balthasar'),
+      tagC: document.getElementById('tag-casper'),
+      tagM: document.getElementById('tag-melchior'),
+      resB: document.getElementById('res-balthasar'),
+      resC: document.getElementById('res-casper'),
+      resM: document.getElementById('res-melchior'),
+      msgB: document.getElementById('msg-balthasar'),
+      msgC: document.getElementById('msg-casper'),
+      msgM: document.getElementById('msg-melchior'),
+      input: document.getElementById('agenda-input'),
+      btnSubmit: document.getElementById('btn-submit'),
+      btnReset: document.getElementById('btn-reset'),
+      btnSound: document.getElementById('btn-sound')
+    };
+
+    let codeCounter = 378;
+    let isDeliberating = false;
+    let flashInterval = null;
+
+    function resetMonitor() {
+      if (isDeliberating) return;
+      soundCtrl.stopAll();
+      els.statusFrame.className = 'status-frame';
+      els.statusText.textContent = '待機中';
+
+      [els.polyB, els.polyC, els.polyM].forEach(p => {
+        p.setAttribute('class', 'magi-poly');
+      });
+      [els.tagB, els.tagC, els.tagM].forEach(t => t.textContent = '');
+      [els.resB, els.resC, els.resM].forEach(r => {
+        r.textContent = '--';
+        r.className = '';
+      });
+      [els.msgB, els.msgC, els.msgM].forEach(m => m.textContent = '待機中...');
+    }
+
+    function applyNodeResult(polyEl, tagEl, resEl, msgEl, result) {
+      polyEl.classList.remove('thinking-flash');
+      if (result.approve) {
+        polyEl.classList.add('approve');
+        tagEl.textContent = '承認';
+        resEl.textContent = '承認 (APPROVE)';
+        resEl.className = 'badge-ok';
+      } else {
+        polyEl.classList.add('reject');
+        tagEl.textContent = '否定';
+        resEl.textContent = '否定 (REJECT)';
+        resEl.className = 'badge-ng';
+      }
+      msgEl.textContent = result.reason;
+    }
+
+    async function runDeliberation() {
+      const agenda = els.input.value.trim();
+      if (!agenda || isDeliberating) {
+        if (!agenda) els.input.focus();
+        return;
+      }
+
+      isDeliberating = true;
+      els.btnSubmit.disabled = true;
+      els.btnReset.disabled = true;
+
+      codeCounter++;
+      els.codeNum.textContent = codeCounter;
+
+      // 初期化＆審議中ステート
+      [els.polyB, els.polyC, els.polyM].forEach(p => p.setAttribute('class', 'magi-poly'));
+      [els.tagB, els.tagC, els.tagM].forEach(t => t.textContent = '演算中');
+      [els.resB, els.resC, els.resM].forEach(r => { r.textContent = 'ANALYZING...'; r.className = ''; });
+      [els.msgB, els.msgC, els.msgM].forEach(m => m.textContent = '独立思考回路 並列演算中...');
+
+      els.statusFrame.className = 'status-frame thinking';
+      els.statusText.textContent = '審議中';
+
+      // 考案中のMP3再生開始
+      soundCtrl.playThinking();
+
+      const decision = deliberateMagi(agenda);
+      const locked = { m: false, b: false, c: false };
+
+      // 演算中のランダム点滅アニメーション
+      flashInterval = setInterval(() => {
+        if (!locked.m) els.polyM.classList.toggle('thinking-flash');
+        if (!locked.b) els.polyB.classList.toggle('thinking-flash');
+        if (!locked.c) els.polyC.classList.toggle('thinking-flash');
+      }, 140);
+
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+
+      // 1. MELCHIOR-1 確定
+      await wait(1400);
+      locked.m = true;
+      applyNodeResult(els.polyM, els.tagM, els.resM, els.msgM, decision.melchior);
+
+      // 2. BALTHASAR-2 確定
+      await wait(1100);
+      locked.b = true;
+      applyNodeResult(els.polyB, els.tagB, els.resB, els.msgB, decision.balthasar);
+
+      // 3. CASPER-3 確定（劇的なタメ）
+      await wait(1300);
+      locked.c = true;
+      clearInterval(flashInterval);
+      applyNodeResult(els.polyC, els.tagC, els.resC, els.msgC, decision.casper);
+
+      // 最終合議（多数決）
+      const yesCount = [decision.melchior.approve, decision.balthasar.approve, decision.casper.approve].filter(Boolean).length;
+      const isApproved = yesCount >= 2;
+
+      els.statusFrame.className = 'status-frame ' + (isApproved ? 'approved' : 'rejected');
+      els.statusText.textContent = isApproved ? '可決' : '否決';
+
+      // 可決音または否決音のMP3再生
+      soundCtrl.playResult(isApproved);
+
+      isDeliberating = false;
+      els.btnSubmit.disabled = false;
+      els.btnReset.disabled = false;
+    }
+
+    // イベントリスナー登録
+    els.btnSubmit.addEventListener('click', runDeliberation);
+    els.input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') runDeliberation();
+    });
+    els.btnReset.addEventListener('click', resetMonitor);
+
+    els.btnSound.addEventListener('click', () => {
+      const muted = soundCtrl.toggleMute();
+      els.btnSound.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+      els.btnSound.classList.toggle('muted', muted);
+    });
+
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.input.value = btn.dataset.q;
+        runDeliberation();
+      });
+    });
+
+    // 左上テレメトリのクリック切替ギミック
+    document.getElementById('toggle-ex').addEventListener('click', () => {
+      els.exMode.textContent = els.exMode.textContent === 'OFF' ? 'ON' : 'OFF';
+    });
+    document.getElementById('toggle-prio').addEventListener('click', () => {
+      const levels = ['AAA', 'AA', 'A', 'E-16'];
+      const idx = levels.indexOf(els.prioVal.textContent);
+      els.prioVal.textContent = levels[(idx + 1) % levels.length];
+    });
+  </script>
+</body>
+</html>
